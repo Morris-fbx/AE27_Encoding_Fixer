@@ -4,9 +4,13 @@
 
 > Restores correct Chinese parameter names for Maxon / Trapcode effects in **After Effects 2027**, byte-for-byte identical to what AE 2026 shows.
 
-Current version **v1.1.0** (adds BCC support — see [docs/CHANGELOG.md](docs/CHANGELOG.md)). The whole product is a single file: **`dist/!00_AE27CharsetFixer.aex`**. Copy it into AE 27's `Plug-ins` folder. No network access, no registry writes, no modification of any plugin binary.
+[Download the v1.1.1 installation ZIP](https://github.com/Morris-fbx/AE27_Encoding_Fixer/releases/download/v1.1.1/AE27_Encoding_Fixer_v1.1.1.zip). Extract `!00_AE27CharsetFixer.aex` and `AECharsetFixer.rules.txt` together into AE 27’s `Plug-ins` folder and restart After Effects. Existing v1.1.0 installations only need the updated rules. Merge the two new entries if you use custom rules. This release retains the v1.1.0 binary tested in AE. [Changelog](docs/CHANGELOG.md)
+
+The 2026-12-04 rule update covers **AE Clouds** (`SphereLabAECloudsH`). In the tested Chinese AE 27.0x78 installation, the module contained UTF-8 labels, while its parameter names appeared garbled in AE. Native readback after applying the module rule restored Chinese labels including 预设, 输出 and 形态. Use `tools/family_probe.jsx` to record stable property paths before enabling a rule for another module.
 
 ---
+
+The same update includes a filename-specific rule for **Meander** (`NewMediaFX Meander`). A controlled restart with this additional rule restored 145 property labels. **MSFX-VST** already returned readable Chinese on this installation and keeps its existing configuration.
 
 ## 1. The problem
 
@@ -55,14 +59,14 @@ everything else      ->  not touched at all
 
 Three guard rails:
 
-1. **Module allow-list** — only modules in the table are hooked. Adobe's own effects, Boris, Sapphire, Universe, localised plugins: never hooked, never converted.
+1. **Module allow-list** — conversion applies only to matched modules. A built-in directory rule covers BCC. The bundled rules file identifies AE Clouds and Meander by filename.
 2. **Thread-local scope gate** — `add_param` / `PF_UpdateParamUI` are host-wide, so the hooks only act while an allow-listed module's own entry point is running.
 3. **Give up rather than mangle** — the UTF-8 → ANSI path uses `WC_NO_BEST_FIT_CHARS`; if any character is unrepresentable the whole string is left untouched. No question marks, ever.
 
 ## 3. Install
 
 1. Quit After Effects 2027 completely.
-2. Copy `!00_AE27CharsetFixer.aex` into:
+2. Place `!00_AE27CharsetFixer.aex` and `AECharsetFixer.rules.txt` in the same directory:
 
    ```
    <AE 2027 install>\Support Files\Plug-ins\
@@ -73,7 +77,7 @@ Three guard rails:
 
 The `!00_` prefix only makes it load early; it is not required.
 
-**Uninstall**: delete the `.aex` and restart. Nothing else is left behind.
+**Uninstall**: remove the `.aex` and restart AE. Keep a copy of `AECharsetFixer.rules.txt` if it contains custom entries.
 
 **Do not install on AE 2026** — 26 is a UTF-8 host and needs the opposite direction ([AE-UTF-8-Fixer](https://github.com/AdoreLowen/AE-UTF8-Fixer)). This plugin would break Chinese there.
 
@@ -99,8 +103,10 @@ Drop a `AECharsetFixer.rules.txt` next to the `.aex` and restart AE:
 
 ```
 # one rule per line: direction + path fragment (lower-cased, substring match)
-U2A \somevendor\legacyeffects      # legacy module that ships UTF-8 text
-G2U \somevendor\moderneffects      # modern module that ships ANSI text
+# legacy module that ships UTF-8 text
+U2A \somevendor\legacyeffects
+# modern module that ships ANSI text
+G2U \somevendor\moderneffects
 ```
 
 Precedence: environment variables > rules file > built-in table.

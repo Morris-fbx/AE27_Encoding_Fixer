@@ -4,9 +4,13 @@
 
 > 让 After Effects **2027** 里红巨星（Maxon / Trapcode）效果的中文参数名，恢复成和 **AE 2026** 一模一样。
 
-当前版本 **v1.1.0**（新增 BCC / Boris Continuum 支持，更新记录见 [docs/CHANGELOG.md](docs/CHANGELOG.md)）。产物只有一个文件：**`dist/!00_AE27CharsetFixer.aex`**。拷进 AE 27 的 `Plug-ins` 目录即可，不联网、不写注册表、不改任何插件文件。
+[下载 v1.1.1 安装包](https://github.com/Morris-fbx/AE27_Encoding_Fixer/releases/download/v1.1.1/AE27_Encoding_Fixer_v1.1.1.zip)。解压后将 `!00_AE27CharsetFixer.aex` 和 `AECharsetFixer.rules.txt` 放在 AE 27 的同一个 `Plug-ins` 目录，再启动 AE。已安装 v1.1.0 的用户只需更新规则；有自定义规则时合并新增的两行。v1.1.1 沿用已实机验证的 v1.1.0 插件二进制。[更新记录](docs/CHANGELOG.md)
+
+2026-12-04 新增 **AE Clouds** 的模块规则。本机中文 AE 27.0x78 中，安装文件内的 UTF-8「预设、输出、形态」曾显示为乱码。启用规则后的原生属性逐项读回已恢复。实际效果标识为 `SphereLabAECloudsH`。排查其他模块时先用 `tools/family_probe.jsx` 读出匹配标识和完整属性路径，再对照安装文件中的文字。采用两种编码的模块不能共用整目录规则。
 
 ---
+
+同轮核对的 **Meander**（`NewMediaFX Meander`）也已加入精确模块规则。两次启动间只增这一条，其 145 个标签恢复中文。两条规则均按文件名限定。**MSFX-VST** 在当前本机版本已正常显示中文，沿用原设置。
 
 ## 1. 问题是什么
 
@@ -55,14 +59,14 @@ AE 27 给每个插件模块分配了**两种**文本编码模式之一：
 
 三条安全边界：
 
-1. **模块级白名单**：只有表里的模块会被挂钩，其余模块（Adobe 自带、Boris、Sapphire、Universe、汉化插件……）一律不钩、不转；
+1. **模块级白名单**：只有规则命中的模块参与转换。BCC 由内置路径规则覆盖，AE Clouds 和 Meander 使用随包规则文件里的文件名条目。
 2. **线程局部作用域门**：AE 的 `add_param` / `PF_UpdateParamUI` 是全局接口，钩子只在"白名单模块自己的入口函数正在执行"时才动手，别的插件调用同一接口不会被波及；
 3. **不可表示就放弃**：UTF-8 → ANSI 走 `WC_NO_BEST_FIT_CHARS`，任何字符映射不了就整串不动，绝不写问号。
 
 ## 3. 安装
 
 1. 完全退出 After Effects 2027；
-2. 把 `!00_AE27CharsetFixer.aex` 复制到：
+2. 把 `!00_AE27CharsetFixer.aex` 与 `AECharsetFixer.rules.txt` 放到同一目录：
 
    ```
    <AE 2027 安装目录>\Support Files\Plug-ins\
@@ -75,7 +79,7 @@ AE 27 给每个插件模块分配了**两种**文本编码模式之一：
 
 ### 卸载
 
-删掉那个 `.aex`，重启 AE。没有任何残留（不写注册表、不写配置文件）。
+移除该 `.aex` 并重启 AE。如需保留自定义规则，可单独保存同目录的 `AECharsetFixer.rules.txt`。
 
 ### 不要装在 AE 2026 上
 
@@ -101,12 +105,14 @@ Boris Continuum（BCC）单独说明：它 2025 版自带 UTF-8 中文，属"老
 
 ## 5. 外置规则文件（新增厂商不用重新编译）
 
-与 `.aex` 同目录放一个 `AECharsetFixer.rules.txt`（可选），改完重启 AE 生效：
+外部模块规则从 `.aex` 同目录的 `AECharsetFixer.rules.txt` 读取，改完重启 AE 生效。注释放在单独一行，路径片段后只写换行。
 
 ```
 # 每行一条：方向 + 路径片段（转小写后做子串匹配）
-U2A \somevendor\legacyeffects      # 老式模块 + UTF-8 文本
-G2U \somevendor\moderneffects      # 新式模块 + ANSI 文本
+# 老式模块 + UTF-8 文本
+U2A \somevendor\legacyeffects
+# 新式模块 + ANSI 文本
+G2U \somevendor\moderneffects
 ```
 
 优先级：环境变量 > 规则文件 > 内置表。文件里没有命中时仍走内置表。

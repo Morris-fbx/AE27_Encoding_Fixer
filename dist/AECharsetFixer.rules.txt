@@ -21,3 +21,9 @@
 # 示例（去掉行首的 # 即可启用）：
 # U2A \somevendor\legacyeffects
 # G2U \somevendor\moderneffects
+
+# AE Clouds 单一模块（空格属于文件名）。此模块的原始参数名和菜单使用 UTF-8。
+U2A \ae clouds.aex
+
+# Meander 的 AE 27 实读同样将模块 UTF-8 标签错读为代码页 936。
+U2A \meander.aex

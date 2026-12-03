@@ -12,7 +12,7 @@ rem  BUILD (scratch dir; must be space free - PiPLtool cannot handle spaces).
 rem
 rem  Usage:  build.cmd [output-dir]
 rem ===========================================================================
-setlocal EnableExtensions
+setlocal EnableExtensions DisableDelayedExpansion
 set "ROOT=%~dp0.."
 cd /d "%ROOT%"
 
@@ -34,12 +34,9 @@ if not exist "%MINHOOK_DIR%\include\MinHook.h" (
 )
 
 rem ---- MSVC environment -------------------------------------------------
-if not defined VCVARS (
-    set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
-    if exist "%VSWHERE%" (
-        for /f "usebackq delims=" %%i in (`"%VSWHERE%" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSINSTALL=%%i"
-    )
-    if defined VSINSTALL set "VCVARS=%VSINSTALL%\VC\Auxiliary\Build\vcvars64.bat"
+set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
+if not defined VCVARS if exist "%VSWHERE%" (
+    for /f "usebackq delims=" %%i in (`"%VSWHERE%" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VCVARS=%%i\VC\Auxiliary\Build\vcvars64.bat"
 )
 if not defined VCVARS (
     echo [error] vcvars64.bat not found. Set VCVARS to its full path.
@@ -90,8 +87,15 @@ link /nologo /DLL /MACHINE:X64 /OPT:REF /OPT:ICF ^
      "%BUILD%\fixer.obj" "%BUILD%\pipl.res" "%MINHOOK_LIB%" ^
      user32.lib kernel32.lib || goto :fail
 
+if not exist "%OUTDIR%\AECharsetFixer.rules.txt" (
+    copy /b "%ROOT%\dist\AECharsetFixer.rules.txt" "%OUTDIR%\AECharsetFixer.rules.txt" >nul || goto :fail
+) else (
+    fc /b "%ROOT%\dist\AECharsetFixer.rules.txt" "%OUTDIR%\AECharsetFixer.rules.txt" >nul
+    if errorlevel 1 echo [info] Existing custom rules kept. Merge new entries from dist\AECharsetFixer.rules.txt if needed.
+)
 echo [5/5] built:
 dir /b "%OUTDIR%\!00_AE27CharsetFixer.aex"
+dir /b "%OUTDIR%\AECharsetFixer.rules.txt"
 endlocal
 exit /b 0
 
